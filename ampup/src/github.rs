@@ -273,9 +273,10 @@ impl GitHubClient {
             .build()
             .context("Failed to create request client")?;
 
-        let api = release_api_base(&repo);
+        let has_token = github_token.is_some();
+        let api = release_api_base(&repo, has_token);
 
-        let rate_limiter = Arc::new(GitHubRateLimiter::new(github_token.is_some()));
+        let rate_limiter = Arc::new(GitHubRateLimiter::new(has_token));
 
         Ok(Self {
             client,
@@ -385,10 +386,9 @@ impl GitHubClient {
     /// Attach the configured GitHub credential, but only to requests bound for
     /// the GitHub API.
     ///
-    /// The token is resolved from the user's `gh` login, while release metadata
-    /// for supported repos is served by `ampup.sh`. Authenticating per-request
-    /// rather than through a client-wide default header keeps the credential
-    /// from reaching any non-GitHub host.
+    /// Authenticating per-request rather than through a client-wide default
+    /// header keeps the credential from reaching any non-GitHub host (such as
+    /// `ampup.sh` or direct asset download URLs).
     fn with_auth(&self, request: reqwest::RequestBuilder, url: &str) -> reqwest::RequestBuilder {
         match &self.token {
             Some(token) if is_github_api_url(url) => request.bearer_auth(token),
@@ -618,7 +618,11 @@ impl GitHubClient {
     }
 }
 
-fn release_api_base(repo: &str) -> String {
+fn release_api_base(repo: &str, has_token: bool) -> String {
+    if has_token {
+        return format!("{}/repos/{}/releases", GITHUB_API_URL, repo);
+    }
+
     match repo_slug(repo) {
         Some(slug) => format!("{}/{}", AMPUP_API_URL, slug),
         None => format!("{}/repos/{}/releases", GITHUB_API_URL, repo),
@@ -655,31 +659,130 @@ mod tests {
     use crate::tests::mock_github;
 
     #[test]
-    fn release_api_base_with_amp_repo_uses_ampup_api_slug() {
+    fn release_api_base_with_amp_repo_and_no_token_uses_ampup_api_slug() {
         //* When
-        let api_base = release_api_base(DEFAULT_REPO);
+        let api_base = release_api_base(DEFAULT_REPO, false);
 
         //* Then
         assert_eq!(
             api_base, "https://ampup.sh/api/amp",
-            "amp releases should use the ampup API amp slug"
+            "unauthenticated amp releases should use the ampup API amp slug"
         );
     }
 
     #[test]
-    fn release_api_base_with_ampup_repo_uses_ampup_api_slug() {
+    fn release_api_base_with_ampup_repo_and_no_token_uses_ampup_api_slug() {
         //* When
-        let api_base = release_api_base(DEFAULT_SELF_REPO);
+        let api_base = release_api_base(DEFAULT_SELF_REPO, false);
 
         //* Then
         assert_eq!(
             api_base, "https://ampup.sh/api/ampup",
-            "ampup releases should use the ampup API ampup slug"
+            "unauthenticated ampup releases should use the ampup API ampup slug"
         );
     }
 
     #[test]
-    fn new_with_ampup_repo_and_github_token_uses_ampup_api() -> Result<()> {
+    fn release_api_base_with_amp_repo_and_token_uses_github_releases_api() {
+        //* When
+        let api_base = release_api_base(DEFAULT_REPO, true);
+
+        //* Then
+        assert_eq!(
+            api_base, "https://api.github.com/repos/edgeandnode/amp/releases",
+            "authenticated amp releases should query the GitHub releases API directly"
+        );
+    }
+
+    #[test]
+    fn release_api_base_with_ampup_repo_and_token_uses_github_releases_api() {
+        //* When
+        let api_base = release_api_base(DEFAULT_SELF_REPO, true);
+
+        //* Then
+        assert_eq!(
+            api_base, "https://api.github.com/repos/edgeandnode/ampup/releases",
+            "authenticated ampup releases should query the GitHub releases API directly"
+        );
+    }
+
+    #[test]
+    fn release_api_base_with_other_repo_and_no_token_uses_github_releases_api() {
+        //* Given
+        let repo = "some-owner/some-repo";
+
+        //* When
+        let api_base = release_api_base(repo, false);
+
+        //* Then
+        assert_eq!(
+            api_base, "https://api.github.com/repos/some-owner/some-repo/releases",
+            "unsupported repos without a token should use the GitHub releases API"
+        );
+    }
+
+    #[test]
+    fn release_api_base_with_other_repo_and_token_uses_github_releases_api() {
+        //* Given
+        let repo = "some-owner/some-repo";
+
+        //* When
+        let api_base = release_api_base(repo, true);
+
+        //* Then
+        assert_eq!(
+            api_base, "https://api.github.com/repos/some-owner/some-repo/releases",
+            "unsupported repos with a token should use the GitHub releases API"
+        );
+    }
+
+    #[test]
+    fn new_with_amp_repo_and_no_token_uses_ampup_api() -> Result<()> {
+        //* When
+        let client = GitHubClient::new(DEFAULT_REPO.to_string(), None)?;
+
+        //* Then
+        assert_eq!(
+            client.api, "https://ampup.sh/api/amp",
+            "unauthenticated amp clients should use the ampup.sh API"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn new_with_amp_repo_and_github_token_uses_github_releases_api() -> Result<()> {
+        //* Given
+        let github_token = Some("test-token".to_string());
+
+        //* When
+        let client = GitHubClient::new(DEFAULT_REPO.to_string(), github_token)?;
+
+        //* Then
+        assert_eq!(
+            client.api, "https://api.github.com/repos/edgeandnode/amp/releases",
+            "authenticated amp clients should use the GitHub releases API directly"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn new_with_ampup_repo_and_no_token_uses_ampup_api() -> Result<()> {
+        //* When
+        let client = GitHubClient::new(DEFAULT_SELF_REPO.to_string(), None)?;
+
+        //* Then
+        assert_eq!(
+            client.api, "https://ampup.sh/api/ampup",
+            "unauthenticated ampup clients should use the ampup.sh API"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn new_with_ampup_repo_and_github_token_uses_github_releases_api() -> Result<()> {
         //* Given
         let github_token = Some("test-token".to_string());
 
@@ -688,8 +791,92 @@ mod tests {
 
         //* Then
         assert_eq!(
-            client.api, "https://ampup.sh/api/ampup",
-            "supported repos should use ampup.sh API even when a GitHub token is configured"
+            client.api, "https://api.github.com/repos/edgeandnode/ampup/releases",
+            "authenticated ampup clients should use the GitHub releases API directly"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn new_with_other_repo_and_no_token_uses_github_releases_api() -> Result<()> {
+        //* Given
+        let repo = "some-owner/some-repo".to_string();
+
+        //* When
+        let client = GitHubClient::new(repo, None)?;
+
+        //* Then
+        assert_eq!(
+            client.api, "https://api.github.com/repos/some-owner/some-repo/releases",
+            "unauthenticated custom repo clients should use the GitHub releases API"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn new_with_other_repo_and_github_token_uses_github_releases_api() -> Result<()> {
+        //* Given
+        let repo = "some-owner/some-repo".to_string();
+        let github_token = Some("test-token".to_string());
+
+        //* When
+        let client = GitHubClient::new(repo, github_token)?;
+
+        //* Then
+        assert_eq!(
+            client.api, "https://api.github.com/repos/some-owner/some-repo/releases",
+            "authenticated custom repo clients should use the GitHub releases API"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn with_auth_with_github_api_url_attaches_bearer_token() -> Result<()> {
+        //* Given
+        let client = GitHubClient::new(
+            DEFAULT_REPO.to_string(),
+            Some("secret-github-token".to_string()),
+        )?;
+        let url = "https://api.github.com/repos/edgeandnode/amp/releases/latest";
+
+        //* When
+        let request = client.with_auth(client.client.get(url), url).build()?;
+
+        //* Then
+        assert_eq!(
+            request
+                .headers()
+                .get(reqwest::header::AUTHORIZATION)
+                .and_then(|value| value.to_str().ok()),
+            Some("Bearer secret-github-token"),
+            "requests to api.github.com should include the Bearer credential"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn with_auth_with_non_github_host_omits_authorization_header() -> Result<()> {
+        //* Given
+        let client = GitHubClient::new(
+            DEFAULT_REPO.to_string(),
+            Some("secret-github-token".to_string()),
+        )?;
+        let url = "https://ampup.sh/api/amp/latest";
+
+        //* When
+        let request = client.with_auth(client.client.get(url), url).build()?;
+
+        //* Then
+        assert!(
+            request
+                .headers()
+                .get(reqwest::header::AUTHORIZATION)
+                .is_none(),
+            "requests to non-GitHub hosts must never include the GitHub credential"
         );
 
         Ok(())
@@ -758,17 +945,17 @@ mod tests {
     }
 
     #[test]
-    fn release_api_base_with_other_repo_uses_github_releases_api() {
+    fn is_github_api_url_with_http_scheme_returns_false() {
         //* Given
-        let repo = "some-owner/some-repo";
+        let url = "http://api.github.com/repos/edgeandnode/amp/releases/latest";
 
         //* When
-        let api_base = release_api_base(repo);
+        let is_github = is_github_api_url(url);
 
         //* Then
-        assert_eq!(
-            api_base, "https://api.github.com/repos/some-owner/some-repo/releases",
-            "unsupported repos should keep using the GitHub releases API"
+        assert!(
+            !is_github,
+            "plaintext HTTP requests to api.github.com must not receive the credential"
         );
     }
 }
