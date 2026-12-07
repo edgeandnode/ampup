@@ -1,6 +1,6 @@
 ---
 name: code-check
-description: Validate and lint code after changes. Use after editing Rust/shell script files, when user mentions compilation errors, linting, clippy warnings, shellcheck issues, or before commits/PRs. Ensures all code passes checks and has zero warnings.
+description: Validate and lint code after changes. Use after editing Rust files, when user mentions compilation errors, linting, clippy warnings, or before commits/PRs. Ensures all code passes checks and has zero warnings.
 ---
 
 # Code Checking Skill
@@ -10,9 +10,9 @@ This skill provides code validation and linting operations for the project codeb
 ## When to Use This Skill
 
 Use this skill when you need to:
-- Validate Rust or shell script code after making changes
+- Validate Rust code after making changes
 - Run compiler checks without building
-- Lint code with clippy (Rust) or shellcheck (shell scripts)
+- Lint code with clippy
 - Ensure code quality before commits or PRs
 
 ## Available Commands
@@ -62,15 +62,12 @@ Before considering a task complete: all checks MUST pass AND all clippy warnings
 ### ❌ Anti-patterns
 - **Never run `cargo check` directly** - Use `just check-rs`
 - **Never run `cargo clippy` directly** - Justfile adds proper flags
-- **Never run `shellcheck` directly** - Use `just check-sh`
 - **Never ignore clippy warnings** - Clippy is enforced in CI, warnings will fail builds
-- **Never ignore shellcheck warnings** - Shell scripts must pass shellcheck
 - **Never skip the check step** - Even if "it should compile" or "the script works"
 
 ### ✅ Best Practices
 - Use `just check-rs` for Rust compilation checks
 - Use `just clippy` for Rust linting
-- Use `just check-sh` after editing the `install` script
 - Fix compilation errors before running clippy
 - Run clippy when you finish a coherent chunk of work or before committing
 - Document any warnings you absolutely cannot fix (rare exception)
@@ -79,7 +76,6 @@ Before considering a task complete: all checks MUST pass AND all clippy warnings
 These commands can run without user permission:
 - `just check-rs` - Safe, read-only compilation check
 - `just clippy` - Safe, read-only linting
-- `just check-sh` - Safe, read-only shell script linting
 
 ## Next Steps
 
