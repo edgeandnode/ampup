@@ -1,0 +1,6 @@
+@import "@graphprotocol/gds-css";
+
+@source "../pages/**/*.astro";
+@source "../**/*.astro";
+
+@plugin "@graphprotocol/gds-css/tailwind-plugin";
