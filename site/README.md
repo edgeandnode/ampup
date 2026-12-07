@@ -23,4 +23,4 @@ The `/api` routes only run on Vercel (or with `vercel dev`).
 
 ## Deployment
 
-The site deploys to ampup.sh from the Vercel project connected to this repo, with Root Directory set to `site`. The API functions need a `GITHUB_TOKEN` environment variable on Vercel. `vercel.json`'s `ignoreCommand` skips builds for commits that don't change anything in `site/`.
+The site deploys to ampup.sh from the Vercel project connected to this repo, with Root Directory set to `site`. The API functions need a `GITHUB_TOKEN` environment variable on Vercel. `vercel.json`'s `ignoreCommand` skips a build when nothing in `site/` changed since the last deployment, and always builds when Vercel has no previous deployment to compare against (a branch's first push).
