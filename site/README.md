@@ -4,7 +4,7 @@ The [ampup.sh](https://ampup.sh) website, built with [Astro](https://astro.build
 
 - `/`: the landing page (`src/pages/index.astro`)
 - `/install`: the installer script behind `curl … | sh` (`public/install`). It downloads the `ampup` binary for the current platform from this repo's GitHub releases and runs `ampup init`.
-- `/api/{amp,ampup}/latest` and `/api/{amp,ampup}/tags/{version}`: Vercel functions (`api/`) that proxy GitHub's release API. `ampup` calls these (`AMPUP_API_URL` in `ampup/src/github.rs`), so every installed `ampup` depends on them.
+- `/api/{amp,ampup}/latest` and `/api/{amp,ampup}/tags/{version}`: Vercel functions (`api/`) that proxy GitHub's release API with a server-side token. `ampup` uses them (`AMPUP_API_URL` in `ampup/src/github.rs`) for release lookups on `edgeandnode/amp` and `edgeandnode/ampup` when it has no GitHub token, and older `ampup` versions use them for every lookup on those repos, so keep these paths and responses stable.
 - `/docs` and `/docs/*`: permanent redirects to [docs.ampdb.io](https://docs.ampdb.io/) (`vercel.json`)
 - `/logo.svg` (used by the repo's README) and `/favicon.svg`
 
