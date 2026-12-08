@@ -7,6 +7,7 @@ This file provides guidance to coding agents when working with code in this repo
 **ampup** is the official version manager and installer for Amp (a tool for building and managing blockchain datasets).
 
 1. **Rust crate** (`ampup/`) — The `ampup` binary, a CLI tool for installing, managing, and building `ampd` versions
+2. **Site** (`site/`) — The [ampup.sh](https://ampup.sh) website (Astro, deployed on Vercel): landing page, `/install` script, and the `/api` release proxy that `ampup` calls
 
 ## Quick Start
 
@@ -352,6 +353,16 @@ For more detailed information about the project:
   - `ampup/src/ui.rs` — UI macros and formatting
 - **Tests**: `ampup/src/tests/` — integration tests with fixtures
 - **Build script**: `ampup/build.rs` — vergen-gitcl for build metadata
+
+#### Site
+
+The ampup.sh website, an Astro static site deployed on Vercel (root directory `site`). It's not part of the Cargo workspace and has its own toolchain: use `pnpm` (`pnpm install`, `pnpm dev`, `pnpm build`, `pnpm preview`) from `site/`. See `site/README.md`.
+
+- **Installer**: `site/public/install` — served at `https://ampup.sh/install`; detects platform and architecture, downloads the matching `ampup-<platform>-<arch>` asset from this repo's GitHub releases, and runs `ampup init`
+- **Release API**: `site/api/[repository]/latest.ts` and `site/api/[repository]/tags/[version].ts` — Vercel functions that proxy GitHub's release API for `amp` and `ampup` using the `GITHUB_TOKEN` env var. `ampup` uses them (`AMPUP_API_URL` in `ampup/src/github.rs`) for lookups on those repos when it has no GitHub token, and older versions use them for every lookup, so keep their paths and responses stable
+- **Landing page**: `site/src/pages/index.astro`, plus `site/public/logo.svg` (used by `README.md`) and `site/public/favicon.svg`
+- **Redirects**: `site/vercel.json` — permanently redirects `/docs` and `/docs/*` to `https://docs.ampdb.io/`; its `ignoreCommand` skips Vercel builds for commits that don't touch `site/`
+- **CI**: the Rust workflows (`ci.yml`, `build.yml`) ignore `site/**` changes
 
 ### Key Files
 

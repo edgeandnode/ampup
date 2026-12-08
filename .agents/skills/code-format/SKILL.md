@@ -1,17 +1,16 @@
 ---
 name: code-format
-description: Format Rust and shell script code automatically. Use immediately after editing .rs/.sh files or the install script, when user mentions formatting, code style, or before commits/PRs. Ensures consistent code style following project conventions.
+description: Format Rust code automatically. Use immediately after editing .rs files, when user mentions formatting, code style, or before commits/PRs. Ensures consistent code style following project conventions.
 ---
 
 # Code Formatting Skill
 
-This skill provides code formatting operations for the project codebase, which is a single-crate Rust workspace with shell scripts.
+This skill provides code formatting operations for the project codebase, which is a single-crate Rust workspace.
 
 ## When to Use This Skill
 
 Use this skill when you need to:
-- Format code after editing Rust or shell script files
-- Format the `install` script after making changes
+- Format code after editing Rust files
 - Check if code meets formatting standards
 - Ensure code formatting compliance before commits
 
@@ -23,13 +22,11 @@ Choose the appropriate command based on the number of files edited:
 |--------------|------------|----------------|-----------|
 | 1-2 files    | Rust       | `just fmt-rs-file <file>` (per file) | Faster, targeted formatting |
 | 3+ files     | Rust       | `just fmt-rs` (global) | More efficient than multiple per-file calls |
-| Any          | Shell      | `just fmt-sh` | Formats the `install` script |
 
 **Decision process:**
-1. Count the number of files you edited (by type: Rust or Shell)
+1. Count the number of Rust files you edited
 2. If 2 or fewer Rust files: run `just fmt-rs-file` for each file
 3. If 3 or more Rust files: run the global command `just fmt-rs`
-4. For shell scripts: always run `just fmt-sh` (currently only formats the `install` script)
 
 ## Available Commands
 
@@ -59,20 +56,6 @@ Examples:
 - `just fmt-rs-file ampup/src/main.rs` - formats a Rust file
 - `just fmt-rs-file ampup/src/config.rs` - formats another Rust file
 
-### Format Shell Scripts
-```bash
-just fmt-sh
-```
-Formats shell scripts. Currently formats the `install` script.
-
-**Requirements**: Requires `shfmt` to be installed. The command will provide installation instructions if not available.
-
-### Check Shell Script Formatting
-```bash
-just fmt-sh-check
-```
-Checks shell script formatting without making changes.
-
 ## Important Guidelines
 
 ### Format Before Checks/Commit
@@ -100,7 +83,6 @@ This is a critical requirement from the project's development workflow:
 ### ❌ Anti-patterns
 - **Never run `cargo fmt` directly** - Use `just fmt-rs-file` or `just fmt-rs`
 - **Never run `rustfmt` directly** - The justfile includes proper flags
-- **Never run `shfmt` directly** - Use `just fmt-sh`
 - **Never skip formatting before checks/commit** - Even "minor" edits need formatting
 - **Never use `just fmt-rs` for 1-2 files** - Use `just fmt-rs-file <file>` for efficiency
 - **Never use `just fmt-rs-file` for 3+ files** - Use `just fmt-rs` for efficiency
