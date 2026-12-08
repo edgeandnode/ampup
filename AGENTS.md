@@ -361,7 +361,7 @@ The ampup.sh website, an Astro static site deployed on Vercel (root directory `s
 - **Installer**: `site/public/install` — served at `https://ampup.sh/install`; detects platform and architecture, downloads the matching `ampup-<platform>-<arch>` asset from this repo's GitHub releases, and runs `ampup init`
 - **Release API**: `site/api/[repository]/latest.ts` and `site/api/[repository]/tags/[version].ts` — Vercel functions that proxy GitHub's release API for `amp` and `ampup` using the `GITHUB_TOKEN` env var. `ampup` uses them (`AMPUP_API_URL` in `ampup/src/github.rs`) for lookups on those repos when it has no GitHub token, and older versions use them for every lookup, so keep their paths and responses stable
 - **Landing page**: `site/src/pages/index.astro`, plus `site/public/logo.svg` (used by `README.md`) and `site/public/favicon.svg`
-- **Redirects**: `site/vercel.json` — permanently redirects `/docs` and `/docs/*` to `https://docs.ampdb.io/`; its `ignoreCommand` skips Vercel builds for commits that don't touch `site/`
+- **Redirects**: `site/vercel.json` — permanently redirects `/docs` and `/docs/*` to `https://docs.ampdb.com/`; its `ignoreCommand` skips Vercel builds for commits that don't touch `site/`
 - **CI**: the Rust workflows (`ci.yml`, `build.yml`) ignore `site/**` changes
 
 ### Key Files

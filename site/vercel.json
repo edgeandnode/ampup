@@ -4,12 +4,12 @@
   "redirects": [
     {
       "source": "/docs",
-      "destination": "https://docs.ampdb.io/",
+      "destination": "https://docs.ampdb.com/",
       "permanent": true
     },
     {
       "source": "/docs/(.*)",
-      "destination": "https://docs.ampdb.io/",
+      "destination": "https://docs.ampdb.com/",
       "permanent": true
     }
   ]
